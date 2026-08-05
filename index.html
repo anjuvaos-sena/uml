@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desafío Express UML - Trivia Interactiva</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --success: #10b981;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 650px;
+      width: 100%;
+      padding: 32px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      background-color: var(--border);
+      height: 8px;
+      border-radius: 4px;
+      margin: 20px 0;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background-color: var(--primary);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .question-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .badge {
+      background-color: #312e81;
+      color: #a5b4fc;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+    }
+
+    .question-text {
+      font-size: 1.2rem;
+      font-weight: 600;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-option {
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 16px;
+      border-radius: 10px;
+      text-align: left;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-option:hover:not(:disabled) {
+      background-color: rgba(255, 255, 255, 0.1);
+      border-color: var(--primary);
+    }
+
+    .btn-option.correct {
+      background-color: rgba(16, 185, 129, 0.2);
+      border-color: var(--success);
+      color: #34d399;
+    }
+
+    .btn-option.incorrect {
+      background-color: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .feedback {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .feedback.visible {
+      display: block;
+    }
+
+    .feedback.correct-bg {
+      background-color: rgba(16, 185, 129, 0.1);
+      border: 1px solid var(--success);
+      color: #34d399;
+    }
+
+    .feedback.incorrect-bg {
+      background-color: rgba(239, 68, 68, 0.1);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+    }
+
+    .btn-next {
+      width: 100%;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 20px;
+      display: none;
+      transition: background-color 0.2s;
+    }
+
+    .btn-next:hover {
+      background-color: var(--primary-hover);
+    }
+
+    /* Screen Results */
+    .results-screen {
+      text-align: center;
+      display: none;
+    }
+
+    .score-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 24px auto;
+      font-size: 2.2rem;
+      font-weight: bold;
+      color: var(--primary);
+      border: 4px solid var(--primary);
+    }
+
+    .btn-restart {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Pantalla de Juego -->
+    <div id="game-screen">
+      <header>
+        <h1>🎮 Desafío Express UML</h1>
+        <p class="subtitle">Pon a prueba tu aprendizaje sobre diagramas UML</p>
+      </header>
+
+      <div class="progress-bar-container">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+
+      <div class="question-header">
+        <span id="question-count">Pregunta 1 de 6</span>
+        <span class="badge" id="category-badge">Comportamental</span>
+      </div>
+
+      <div class="question-text" id="question-text">Cargando pregunta...</div>
+
+      <div class="options-grid" id="options-container"></div>
+
+      <div class="feedback" id="feedback-box"></div>
+
+      <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente Pregunta →</button>
+    </div>
+
+    <!-- Pantalla de Resultados -->
+    <div id="results-screen" class="results-screen">
+      <h1>¡Actividad Completada! 🎉</h1>
+      <p class="subtitle">Este es el resultado de tu evaluación de contextualización:</p>
+
+      <div class="score-circle" id="score-text">0/6</div>
+
+      <p id="result-message" style="font-size: 1.1rem; margin-bottom: 24px; color: var(--text-muted);"></p>
+
+      <button class="btn-restart" onclick="restartGame()">Reintentar la Trivia 🔄</button>
+    </div>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        question: "Un cliente necesita ver cómo interactúa un usuario con el sistema para realizar una compra. ¿Qué diagrama UML de tipo COMPORTAMENTAL debe revisar?",
+        category: "Comportamental",
+        options: [
+          "Diagrama de Clases",
+          "Diagrama de Casos de Uso",
+          "Diagrama de Despliegue",
+          "Diagrama de Componentes"
+        ],
+        correct: 1,
+        explanation: "¡Correcto! El Diagrama de Casos de Uso modela los requerimientos funcionales y las interacciones entre los actores (usuarios) y el sistema."
+      },
+      {
+        question: "Si queremos ver la estructura estipulada del código, con sus atributos, métodos y relaciones de herencia, usamos un diagrama ESTRUCTURAL de:",
+        category: "Estructural",
+        options: [
+          "Secuencia",
+          "Actividades",
+          "Clases",
+          "Casos de Uso"
+        ],
+        correct: 2,
+        explanation: "¡Correcto! El Diagrama de Clases es el pilar de la modelación estructural orientada a objetos."
+      },
+      {
+        question: "Para representar los servidores, nodos físicos y la infraestructura donde se alojará la aplicación, el diagrama indicado es:",
+        category: "Estructural",
+        options: [
+          "Diagrama de Despliegue",
+          "Diagrama de Componentes",
+          "Diagrama de Secuencia",
+          "Diagrama de Actividades"
+        ],
+        correct: 0,
+        explanation: "¡Excelente! El Diagrama de Despliegue muestra la arquitectura física de hardware y la distribución del software en ella."
+      },
+      {
+        question: "¿Qué diagrama comportamental muestra el paso a paso detallado y el flujo de control o decisiones (similar a un diagrama de flujo tradicional)?",
+        category: "Comportamental",
+        options: [
+          "Diagrama de Clases",
+          "Diagrama de Actividades",
+          "Diagrama de Componentes",
+          "Diagrama de Despliegue"
+        ],
+        correct: 1,
+        explanation: "¡Así es! El Diagrama de Actividades modela flujos de trabajo, lógica de negocio y secuencias de pasos operativos."
+      },
+      {
+        question: "Queremos analizar los mensajes intercambiados en orden cronológico (línea de tiempo) entre los objetos del sistema. Usamos:",
+        category: "Comportamental",
+        options: [
+          "Diagrama de Secuencia",
+          "Diagrama de Casos de Uso",
+          "Diagrama de Despliegue",
+          "Diagrama de Clases"
+        ],
+        correct: 0,
+        explanation: "¡Correcto! El Diagrama de Secuencia enfatiza el orden temporal en el que los objetos se envían mensajes entre sí."
+      },
+      {
+        question: "El diagrama que organiza los módulos de software, librerías, archivos y ejecutables que forman la aplicación es el diagrama de:",
+        category: "Estructural",
+        options: [
+          "Actividades",
+          "Componentes",
+          "Casos de Uso",
+          "Secuencia"
+        ],
+        correct: 1,
+        explanation: "¡Muy bien! El Diagrama de Componentes describe la organización e interdependencias de los módulos de código."
+      }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    function loadQuestion() {
+      answered = false;
+      const q = quizData[currentQuestionIndex];
+
+      // UI updates
+      document.getElementById("progress-bar").style.width = `${((currentQuestionIndex) / quizData.length) * 100}%`;
+      document.getElementById("question-count").innerText = `Pregunta ${currentQuestionIndex + 1} de ${quizData.length}`;
+      document.getElementById("category-badge").innerText = q.category;
+      document.getElementById("question-text").innerText = q.question;
+
+      const optionsContainer = document.getElementById("options-container");
+      optionsContainer.innerHTML = "";
+
+      const feedbackBox = document.getElementById("feedback-box");
+      feedbackBox.className = "feedback";
+      feedbackBox.innerText = "";
+
+      document.getElementById("btn-next").style.display = "none";
+
+      q.options.forEach((opt, index) => {
+        const btn = document.createElement("button");
+        btn.className = "btn-option";
+        btn.innerText = opt;
+        btn.onclick = () => selectOption(index);
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    function selectOption(selectedIndex) {
+      if (answered) return;
+      answered = true;
+
+      const q = quizData[currentQuestionIndex];
+      const buttons = document.querySelectorAll(".btn-option");
+      const feedbackBox = document.getElementById("feedback-box");
+
+      buttons.forEach(b => b.disabled = true);
+
+      if (selectedIndex === q.correct) {
+        buttons[selectedIndex].classList.add("correct");
+        feedbackBox.classList.add("visible", "correct-bg");
+        feedbackBox.innerText = q.explanation;
+        score++;
+      } else {
+        buttons[selectedIndex].classList.add("incorrect");
+        buttons[q.correct].classList.add("correct");
+        feedbackBox.classList.add("visible", "incorrect-bg");
+        feedbackBox.innerText = `Incorrecto. La respuesta correcta era: "${q.options[q.correct]}". \n${q.explanation}`;
+      }
+
+      document.getElementById("btn-next").style.display = "block";
+    }
+
+    function nextQuestion() {
+      currentQuestionIndex++;
+      if (currentQuestionIndex < quizData.length) {
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults() {
+      document.getElementById("game-screen").style.display = "none";
+      document.getElementById("results-screen").style.display = "block";
+
+      document.getElementById("score-text").innerText = `${score}/${quizData.length}`;
+
+      const msg = document.getElementById("result-message");
+      if (score === quizData.length) {
+        msg.innerText = "¡Excelente trabajo! Dominas perfectamente la clasificación y el propósito de los diagramas UML introductorios. 🚀";
+      } else if (score >= 4) {
+        msg.innerText = "¡Buen trabajo! Tienes claros la mayoría de los conceptos clave de UML. 👏";
+      } else {
+        msg.innerText = "Buen intento. Te recomendamos repasar el video de introducción para afianzar las diferencias entre diagramas estructurales y comportamentales. 📖";
+      }
+    }
+
+    function restartGame() {
+      currentQuestionIndex = 0;
+      score = 0;
+      document.getElementById("results-screen").style.display = "none";
+      document.getElementById("game-screen").style.display = "block";
+      loadQuestion();
+    }
+
+    // Inicializar el juego
+    loadQuestion();
+  </script>
+</body>
+</html>
